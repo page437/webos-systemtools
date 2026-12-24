@@ -2,7 +2,7 @@
 // Shows how the TV was started and restarts it, normally or in failsafe mode.
 // Everything that needs root is done by the service of Homebrew Channel.
 (function () {
-  var VERSION = '1.1.0', HB = 'luna://org.webosbrew.hbchannel.service/';
+  var VERSION = '1.1.1', HB = 'luna://org.webosbrew.hbchannel.service/';
   // The startup script leaves these traces: it holds the lock while it runs, and only
   // a normal start writes the motd. The failsafe flag alone says nothing about this
   // start, because a failsafe start deletes it after some seconds.
@@ -17,14 +17,16 @@
     'm mac; cat /sys/class/net/wlan0/address; m lanmac; cat /sys/class/net/eth0/address; m telnet; ps -ef | grep "[/]bin/telnetd"; ' +
     'm hooks; ls /var/lib/webosbrew/init.d; for f in ' + APPS + '/*/appinfo.json; do m app; cat "$f"; done; true';
   var $ = function (id) { return document.getElementById(id); };
-  var items = ['failsafe', 'reboot', 'more', 'close'], sel = 1, wanted = null, state = null, page = false, busy = false, bornAt = Date.now();
+  var items = ['failsafe', 'reboot', 'more', 'close'], sel = 1, wanted = null, state = null, page = false, misses = 0, open = [], busy = false, bornAt = Date.now();
 
   function luna(method, params) {
     return new Promise(function (resolve, reject) {
       if (!window.PalmServiceBridge) { reject(new Error('Das geht nur auf dem Fernseher.')); return; }
-      var bridge = new window.PalmServiceBridge(), late = setTimeout(function () { reject(new Error('Der Homebrew Channel antwortet nicht.')); }, 8000);
+      // Kept until the answer is there, or the browser may throw the line away.
+      var bridge = new window.PalmServiceBridge(), done = function () { open = open.filter(function (x) { return x !== bridge; }); }; open.push(bridge);
+      var late = setTimeout(function () { done(); reject(new Error('Der Homebrew Channel antwortet nicht.')); }, 8000);
       bridge.onservicecallback = function (msg) {
-        clearTimeout(late);
+        clearTimeout(late); done();
         var r = {}; try { r = JSON.parse(msg); } catch (e) { /* treated as failure */ }
         if (r.returnValue === false || r.errorCode) reject(new Error(r.errorText || 'Der Homebrew Channel meldet einen Fehler.')); else resolve(r);
       };
@@ -36,6 +38,7 @@
     return Promise.all([luna('getConfiguration'), luna('exec', { command: PROBE })]).then(function (r) {
       var out = String(r[1].stdoutString || '').split('\n'), has = function (x) { return out.indexOf(x) >= 0; };
       var all = function (x) { return out.filter(function (l) { return l.indexOf(x + ' ') === 0; }).map(function (l) { return l.slice(x.length + 1).trim(); }); };
+      misses = 0;
       state = {
         root: r[0].root !== false, next: !!r[0].failsafe, sshWanted: !!r[0].sshdEnabled, updates: !!r[0].blockUpdates,
         up: parseInt(out[0], 10) || 0, ssh: has('ssh'), ip: all('ip').join(', '), hooks: parseInt(all('hooks')[0], 10) || 0,
@@ -43,7 +46,7 @@
       };
       // While starting, the flag is only a safety net and not a wish.
       if (wanted === null && state.mode !== 'busy') wanted = state.next;
-    }).catch(function (e) { state = { error: e.message }; });
+    }).catch(function (e) { if (!ready() || ++misses > 2) state = { error: e.message }; });
   }
 
   function since(s) {
@@ -114,8 +117,9 @@
 
   function cover(text) { $('cover').textContent = text; $('cover').className = text ? '' : 'off'; }
   function reboot() {
-    if (busy || !ready()) return;
+    if (busy) return;
     busy = true; var fail = !!wanted;
+    if (state && state.root === false) { sorry('Dafür braucht die App Root-Zugriff.'); return; }
     cover('Der Fernseher startet jetzt ' + (fail ? 'abgesichert' : 'normal') + ' neu.\nDanach bitte zwei Minuten eingeschaltet lassen.');
     // The choice must be on the disk before the power goes.
     luna('setConfiguration', { failsafe: fail })

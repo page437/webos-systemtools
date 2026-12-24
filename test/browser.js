@@ -76,9 +76,14 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
     })(),
     (async () => {
       const p = await open({ dead: true }); await wait(1100); await p.keyboard.press('Enter'); await wait(200);
-      ok('ohne Homebrew Channel: Meldung, kein Neustart', /Keine Verbindung/.test(await p.t('#state h2')) && (await p.calls()).length === 0, await p.calls());
+      ok('ohne Homebrew Channel: Meldung, kein Neustart', /Keine Verbindung/.test(await p.t('#state h2')) && /Dienst fehlt[^]*nicht neu gestartet/.test(await p.t('#cover')) && !(await p.calls()).some((c) => c[0] === 'reboot'), await p.calls());
       const q = await open({ probe: NORMAL, root: false }); await wait(1100); await q.keyboard.press('Enter'); await wait(200);
-      ok('ohne Root: Meldung, kein Neustart', /Kein Root/.test(await q.t('#state h2')) && (await q.calls()).length === 0, await q.calls());
+      ok('ohne Root: Meldung, kein Neustart', /Kein Root/.test(await q.t('#state h2')) && /Root-Zugriff/.test(await q.t('#cover')) && (await q.calls()).length === 0, await q.calls());
+    })(),
+    (async () => {
+      const p = await open({ probe: NORMAL }); await p.evaluate(() => { tv.dead = true; }); await wait(5300);
+      ok('ein Aussetzer ändert die Anzeige nicht', /^Normal/.test(await p.t('#state h2')), await p.t('#state h2'));
+      await p.evaluate(() => { tv.dead = false; }); await p.keyboard.press('Enter'); await wait(300); ok('danach geht der Neustart', (await p.calls()).some((c) => c[0] === 'reboot'), await p.calls());
     })(),
     (async () => {
       const p = await open({ probe: NORMAL, stuck: true }); await wait(1100); await p.click('#failsafe'); await p.click('#reboot'); await wait(300);
