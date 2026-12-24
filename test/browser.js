@@ -16,12 +16,12 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
       addEventListener('load', () => { const e = new Event('keydown'); e.keyCode = 13; document.dispatchEvent(e); setTimeout(() => { window.first = calls.length; }, 100); });
       window.PalmServiceBridge = function () {
         this.call = (uri, body) => {
-          const m = uri.split('/').pop(), q = JSON.parse(body); if (m !== 'getConfiguration' && !/uptime/.test(q.command)) calls.push([m, q]);
+          const m = uri.split('/').pop(), q = JSON.parse(body); if (m !== 'getConfiguration' && !/uptime|@@/.test(q.command)) calls.push([m, q]);
           let r = { returnValue: true };
           if (tv.dead) r = { returnValue: false, errorText: 'Dienst fehlt' };
           else if (m === 'getConfiguration') r = { returnValue: true, root: tv.root !== false, failsafe: !!tv.failsafe, sshdEnabled: true, blockUpdates: true };
           else if (m === 'setConfiguration' && !tv.stuck) tv.failsafe = q.failsafe;
-          else if (m === 'exec') r.stdoutString = tv.probe;
+          else if (m === 'exec') r.stdoutString = /@@/.test(q.command) ? tv.details : tv.probe;
           setTimeout(() => this.onservicecallback(JSON.stringify(r)), 20);
         };
       };
@@ -62,6 +62,17 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
     })(),
     (async () => {
       const p = await open({ probe: NORMAL, failsafe: true }); ok('nächster Start schon abgesichert', await p.t('#failsafe b') === 'An' && /Start: abgesichert/.test(await p.t('#facts')), await p.t('#facts'));
+    })(),
+    (async () => {
+      const app = (id, title) => '\n@@app\n' + JSON.stringify({ id, title, version: '1.2.3' }, null, 1);
+      const details = '\n@@tv\n{"modelName":"TEST55","sdkVersion":"6.5.3","firmwareVersion":"03.1"}\n\n@@net\n{"isInternetConnectionAvailable":true,"wired":{"state":"disconnected"},"wifi":{"state":"connected","ssid":"<b>Heim</b>","ipAddress":"192.0.2.7","gateway":"192.0.2.1"}}\n\n@@wifi\n{"networkInfo":{"signalBars":1,"signalLevel":49}}\n\n@@mem\nMemTotal: 1096864 kB\nMemAvailable: 370500 kB\n\n@@apps\n/dev/x 2136284 1791932 327968 85% /mnt\n\n@@temp\n51000\n\n@@telnet\nx\n\n@@hooks\n50-eins\nzwei\ndrei\n' + app('org.webosbrew.hbchannel', 'Homebrew Channel') + '\n@@app\nkaputt{' + Array.from({ length: 15 }, (_, i) => app('a' + i, 'App ' + i)).join('');
+      const p = await open({ probe: NORMAL, details }); await wait(1100); await p.click('#more'); await wait(300); const t = await p.t('#groups');
+      ok('alle Infos', ['TEST55', '51 °C', '<b>Heim</b>', 'schwach (49 von 100)', '0,3 GB von 2,0 GB', 'root@192.0.2.7', 'eins', 'App 14'].every((x) => t.includes(x)), t);
+      ok('alles passt auf den Bildschirm', await p.$$eval('.group', (g) => g.every((x) => { const r = x.getBoundingClientRect(); return r.right <= 1920 && r.bottom <= 1040 && r.left >= 0; }) && g.length === 5));
+      if (out) await p.screenshot({ path: out + '/infos.png' });
+      const many = await open({ probe: NORMAL, details: details + Array.from({ length: 30 }, (_, i) => app('b' + i, 'Weitere ' + i)).join('') }); await wait(1100); await many.click('#more'); await wait(300);
+      ok('viele Apps: gekürzt und im Bild', /und 26 weitere/.test(await many.t('#groups')) && await many.$$eval('.group', (g) => g.every((x) => x.getBoundingClientRect().bottom <= 1040 && x.getBoundingClientRect().right <= 1920)), await many.t('#groups'));
+      await p.keyboard.press('Enter'); await wait(100); ok('OK schließt nur die Infos', await p.$eval('#page', (x) => x.className === 'off') && (await p.calls()).length === 0, await p.calls());
     })(),
     (async () => {
       const p = await open({ dead: true }); await wait(1100); await p.keyboard.press('Enter'); await wait(200);

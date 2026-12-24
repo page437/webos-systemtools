@@ -23,6 +23,8 @@ Der Zeiger der Magic Remote geht auch. Der Schalter gilt erst, wenn man wirklich
 
 Dazu kommen Laufzeit, IP-Adresse, SSH, Update-Sperre und die Zahl der Startprogramme (`/var/lib/webosbrew/init.d`).
 
+**Alle Infos anzeigen** öffnet eine zweite Seite: Modell, webOS, Firmware, Temperatur, Netzwerk und WLAN-Empfang, freier Speicher, Zugänge und alle selbst installierten Apps mit Version. Die App schickt nichts davon irgendwohin.
+
 Der Schalter „Failsafe Mode“ im Homebrew Channel zeigt nur, was für den **nächsten** Start eingestellt ist. Nach einem abgesicherten Start steht er schnell wieder auf „aus“. Diese App erkennt deshalb an den Spuren des Startprogramms, wie der Fernseher **wirklich** gestartet ist.
 
 ## Bauen und testen
