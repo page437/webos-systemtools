@@ -1,0 +1,11 @@
+{
+  "name": "webos-neustart",
+  "version": "1.0.0",
+  "description": "LG-Fernseher mit Homebrew Channel einfach neu starten, normal oder abgesichert",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node test/browser.js",
+    "build": "sh tools/build.sh"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "de.drs.neustart",
+  "version": "1.0.0",
+  "vendor": "page437",
+  "type": "web",
+  "main": "index.html",
+  "title": "Neustart",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#10151d",
+  "iconColor": "#10151d",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "handlesRelaunch": false
+}
