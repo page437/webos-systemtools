@@ -2,7 +2,7 @@
 // Shows how the TV was started and restarts it, normally or in failsafe mode.
 // Everything that needs root is done by the service of Homebrew Channel.
 (function () {
-  var VERSION = '1.1.1', HB = 'luna://org.webosbrew.hbchannel.service/';
+  var VERSION = '1.1.2', HB = 'luna://org.webosbrew.hbchannel.service/';
   // The startup script leaves these traces: it holds the lock while it runs, and only
   // a normal start writes the motd. The failsafe flag alone says nothing about this
   // start, because a failsafe start deletes it after some seconds.
@@ -156,7 +156,7 @@
     $(id).addEventListener('click', function () { if (Date.now() - bornAt > 1000) { sel = i; draw(); press(id); } });
   });
 
-  $('foot').textContent = 'Version ' + VERSION + ' · created with claude.ai by page437';
+  $('foot').textContent = 'Version ' + VERSION + ' · created by page437 with claude.ai';
   draw(); look().then(draw);
   setInterval(function () { if (!busy && !document.hidden) look().then(draw).then(showPage); }, 5000);
 }());

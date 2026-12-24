@@ -2,7 +2,7 @@
 
 Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) und Root: Sie zeigt, **wie der Fernseher gestartet ist**, und startet ihn mit einem Druck neu, normal oder abgesichert.
 
-*created with [claude.ai](https://claude.ai) by page437*
+*created by page437 with [claude.ai](https://claude.ai)*
 
 ## Bedienung
 
