@@ -3,7 +3,7 @@
 // the home screen and the app that opens after a cold start.
 // Everything that needs root is done by the service of Homebrew Channel.
 (function () {
-  var VERSION = '1.3.0', HB = 'luna://org.webosbrew.hbchannel.service/';
+  var VERSION = '1.3.1', HB = 'luna://org.webosbrew.hbchannel.service/';
   // The startup script leaves these traces: it holds the lock while it runs, and only
   // a normal start writes the motd. The failsafe flag alone says nothing about this
   // start, because a failsafe start deletes it after some seconds.
@@ -106,7 +106,7 @@
     $('after').textContent = !b ? '' : 'Nach dem Kaltstart erscheint: ' + (on ? (b.target ? 'kurz Luma, dann ' + name(b.target) : 'Luma') : (b.last ? name(b.last) : 'das LG-Menü'));
     $('home').querySelector('b').textContent = !b ? '' : on ? 'Luma' : 'LG-Menü';
     $('target').querySelector('b').textContent = !b ? '' : !on ? 'nur mit Luma' : !b.able ? 'erst Luma aktualisieren' : name(b.target);
-    $('boothint').textContent = !b ? '' : !b.luma ? 'Zum Umschalten muss die App „Luma Apps“ installiert sein.' : 'Gilt nach einem Kaltstart. Aus dem Standby (Quick Start+) kommt der Fernseher ohne Kaltstart zurück.';
+    $('boothint').textContent = !b ? '' : !b.luma ? 'Zum Umschalten muss die App „LUMA Apps Only“ installiert sein.' : 'Gilt nach einem Kaltstart. Aus dem Standby (Quick Start+) kommt der Fernseher ohne Kaltstart zurück.';
   }
   function openBoot(open) {
     items = open ? SUB : MAIN; sel = open ? 0 : 2; $('boot').className = open ? '' : 'off';

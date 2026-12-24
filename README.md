@@ -19,9 +19,8 @@ Der Zeiger der Magic Remote geht auch. Der Schalter gilt erst, wenn man wirklich
 
 ## Startbildschirm und Start-App
 
-- **Tipp:** Mit Luma Apps als Startbildschirm ist der Fernseher sehr schnell da: nach einem Kaltstart rund 24 Sekunden bis zur App-Übersicht (gemessen auf webOS 6.5.3), ohne LG-Menü oder HDMI-Eingang davor.
-- **Startbildschirm:** wechselt zwischen dem LG-Menü und [Luma Apps](https://github.com/page437/lg-luma). LGs Dateien bleiben unverändert, der Wechsel zurück stellt alles wieder her.
-- **Nach dem Kaltstart öffnen:** eine App oder ein HDMI-Eingang, der direkt nach Luma aufgeht. Dafür muss Luma Apps ab 1.0.1 der Startbildschirm sein.
+- **Startbildschirm:** wechselt zwischen dem LG-Menü und einem eigenen Launcher. Unterstützt wird zurzeit LUMA Apps Only. LGs Dateien bleiben unverändert, der Wechsel zurück stellt alles wieder her.
+- **Nach dem Kaltstart öffnen:** eine App oder ein HDMI-Eingang, der nach dem Kaltstart von selbst aufgeht. Das geht nur mit dem eigenen Launcher als Startbildschirm.
 - Die Seite zeigt auch den letzten Eingang, den der Fernseher gespeichert hat.
 
 Beides gilt nach einem Kaltstart. Mit „Quick Start+“ geht der Fernseher beim Ausschalten nur in den Standby und kommt ohne Kaltstart zurück.
