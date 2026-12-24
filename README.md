@@ -29,7 +29,7 @@ Der Schalter „Failsafe Mode“ im Homebrew Channel zeigt nur, was für den **n
 
 ## Bauen und testen
 
-- `npm run build` baut `dist/de.drs.neustart_<version>_all.ipk` (Node, Python und tar, keine LG-Werkzeuge).
+- `npm run build` baut `dist/io.github.page437.neustart_<version>_all.ipk` (Node, Python und tar, keine LG-Werkzeuge).
 - `npm test` prüft die Bedienung in Chromium mit einem nachgeahmten Fernseher (Playwright nötig, siehe `test/browser.js`).
 
 Benutzt auf einem Fernseher mit webOS 6. Inoffiziell, ohne Verbindung zu LG oder webosbrew. Lizenz: [MIT](LICENSE).
