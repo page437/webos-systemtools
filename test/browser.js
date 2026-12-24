@@ -17,12 +17,12 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
       window.PalmServiceBridge = function () {
         this.call = (uri, body) => {
           const m = uri.split('/').pop(), q = JSON.parse(body); if (m !== 'getConfiguration' && !/uptime|@@/.test(q.command)) calls.push([m, q]);
-          const c = q.command || ''; if (tv.boot && !tv.stuck) { if (/home\.sh enable/.test(c)) tv.boot.home = 'luma'; if (/home\.sh disable/.test(c)) tv.boot.home = ''; const t = c.match(/^echo (\S+) >/); if (t) tv.boot.target = t[1]; if (/^rm -f/.test(c)) tv.boot.target = ''; }
+          const c = q.command || ''; if (tv.boot && !tv.stuck) { if (/home\.sh enable/.test(c)) { tv.boot.home = 'luma'; tv.boot.stale = false; } if (/home\.sh disable/.test(c)) tv.boot.home = ''; const t = c.match(/^echo (\S+) >/); if (t) tv.boot.target = t[1]; if (/^rm -f/.test(c)) tv.boot.target = ''; }
           let r = { returnValue: true };
           if (tv.dead) r = { returnValue: false, errorText: 'Dienst fehlt' };
           else if (m === 'getConfiguration') r = { returnValue: true, root: tv.root !== false, failsafe: !!tv.failsafe, sshdEnabled: true, blockUpdates: true };
           else if (m === 'setConfiguration' && !tv.stuck) tv.failsafe = q.failsafe;
-          else if (m === 'exec') r.stdoutString = /@@\$1"; }; m luma/.test(q.command) ? '\n@@luma\nja\n\n@@early\n' + (tv.boot.old ? '' : 'ja') + '\n\n@@home\n' + tv.boot.home + '\n\n@@target\n' + tv.boot.target + '\n\n@@last\n{\n "lastinput":{"physicalLastSourceAppId":"com.webos.app.hdmi1"}}\n\n@@points\n' + JSON.stringify({ launchPoints: tv.boot.apps }) : /@@/.test(q.command) ? tv.details : tv.probe;
+          else if (m === 'exec') r.stdoutString = /@@\$1"; }; m luma/.test(q.command) ? '\n@@luma\nja\n\n@@fresh\n' + (tv.boot.stale ? '' : 'ja') + '\n\n@@early\n' + (tv.boot.old ? '' : 'ja') + '\n\n@@home\n' + tv.boot.home + '\n\n@@target\n' + tv.boot.target + '\n\n@@last\n{\n "lastinput":{"physicalLastSourceAppId":"com.webos.app.hdmi1"}}\n\n@@points\n' + JSON.stringify({ launchPoints: tv.boot.apps }) : /@@/.test(q.command) ? tv.details : tv.probe;
           setTimeout(() => this.onservicecallback(JSON.stringify(r)), 20);
         };
       };
@@ -110,6 +110,11 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
       await key('Enter'); await p.$$eval('#list div', (d) => d[0].click()); await wait(200); ok('zurück auf Startbildschirm', await p.t('#target b') === 'Startbildschirm');
       await key('ArrowUp', 'Enter'); await wait(200); ok('zurück aufs LG-Menü', await p.t('#home b') === 'LG-Menü');
       await key('Escape'); ok('Zurück führt zur Hauptseite', await p.$eval('#boot', (x) => x.className === 'off') && !(await p.calls()).some((c) => c[0] === 'close' || c[0] === 'reboot'), await p.calls());
+    })(),
+    (async () => {
+      const p = await open({ probe: NORMAL, boot: { home: 'luma', target: '', stale: true, apps: [] } }), text = (id) => p.textContent(id); await wait(1100); await p.click('#start'); await wait(150);
+      ok('Update von Luma wird erkannt', /erneuern/.test(await text('#home')) && /aktualisiert/.test(await text('#boothint')), await text('#home'));
+      await p.click('#home'); await wait(300); ok('OK richtet die neue Fassung ein, statt zu LG zu wechseln', /Luma$/.test(await text('#home')) && /Failsafe/.test(await text('#boothint')), [await text('#home'), await text('#boothint')]); await p.close();
     })(),
     (async () => {
       const p = await open({ probe: NORMAL, stuck: true, boot: { home: '', target: '', apps: [] } }); await wait(1100); await p.click('#start'); await wait(150); await p.click('#home'); await wait(300);

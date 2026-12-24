@@ -3,7 +3,7 @@
 // the home screen and the app that opens after a cold start.
 // Everything that needs root is done by the service of Homebrew Channel.
 (function () {
-  var VERSION = '1.3.1', HB = 'luna://org.webosbrew.hbchannel.service/';
+  var VERSION = '1.3.2', HB = 'luna://org.webosbrew.hbchannel.service/';
   // The startup script leaves these traces: it holds the lock while it runs, and only
   // a normal start writes the motd. The failsafe flag alone says nothing about this
   // start, because a failsafe start deletes it after some seconds.
@@ -20,7 +20,7 @@
   // The home screen is changed by the scripts of the Luma app. They mount it over LG's
   // menu and undo that completely; the app to open is one line for Luma's boot script.
   var LUMA = APPS + '/io.github.page437.luma', LH = '/var/lib/luma-home';
-  var BOOT = 'm() { echo; echo "@@$1"; }; m luma; [ -f ' + LUMA + '/home.sh ] && echo ja; m early; grep -q start-app ' + LH + '/home.sh && echo ja; ' +
+  var BOOT = 'm() { echo; echo "@@$1"; }; m luma; [ -f ' + LUMA + '/home.sh ] && echo ja; m fresh; cmp -s ' + LUMA + '/home.sh ' + LH + '/home.sh && echo ja; m early; grep -q start-app ' + LH + '/home.sh && echo ja; ' +
     'm home; grep -q "\\"enabled\\": true" ' + LH + '/state.json && echo luma; m target; cat ' + LH + '/start-app; ' +
     'm last; cat ' + LH + '/input-policy.json || cat /var/lib/eim/lastinput; m log; tail -n 3 ' + LH + '/boot.log; ' +
     'm points; luna-send -n 1 luna://com.webos.applicationManager/listLaunchPoints "{}" </dev/null; true';
@@ -95,7 +95,7 @@
       var apps = (json(g.points).launchPoints || []).filter(function (a) { return a.id && a.title && a.id !== 'io.github.page437.luma' && a.id !== 'io.github.page437.neustart'; })
         .map(function (a) { return { id: a.id, title: a.title }; }).sort(function (a, b) { return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1; });
       var inputs = [1, 2, 3, 4].map(function (n) { return { id: 'com.webos.app.hdmi' + n, title: 'HDMI ' + n }; });
-      boot = { luma: g.luma === 'ja', able: /ja/.test(g.early || ''), home: g.home === 'luma' ? 'luma' : 'lg', target: g.target || '', last: last.physicalLastSourceAppId || last.appId || '',
+      boot = { luma: g.luma === 'ja', able: /ja/.test(g.early || ''), fresh: g.fresh === 'ja', home: g.home === 'luma' ? 'luma' : 'lg', target: g.target || '', last: last.physicalLastSourceAppId || last.appId || '',
         list: [{ id: '', title: 'Startbildschirm' }].concat(inputs, apps.filter(function (a) { return !/^com\.webos\.app\.hdmi/.test(a.id); })) };
     });
   }
@@ -104,9 +104,12 @@
     var b = boot, on = b && b.home === 'luma';
     $('last').textContent = !b ? 'Einen Moment …' : 'Letzter Eingang, den der Fernseher gespeichert hat: ' + (b.last ? name(b.last) : 'keiner');
     $('after').textContent = !b ? '' : 'Nach dem Kaltstart erscheint: ' + (on ? (b.target ? 'kurz Luma, dann ' + name(b.target) : 'Luma') : (b.last ? name(b.last) : 'das LG-Menü'));
-    $('home').querySelector('b').textContent = !b ? '' : on ? 'Luma' : 'LG-Menü';
+    var stale = on && b.luma && !b.fresh;   // the app was updated, its boot script is still the old one
+    $('home').querySelector('b').textContent = !b ? '' : stale ? 'Luma, bitte erneuern' : on ? 'Luma' : 'LG-Menü';
     $('target').querySelector('b').textContent = !b ? '' : !on ? 'nur mit Luma' : !b.able ? 'erst Luma aktualisieren' : name(b.target);
-    $('boothint').textContent = !b ? '' : !b.luma ? 'Zum Umschalten muss die App „LUMA Apps Only“ installiert sein.' : 'Gilt nach einem Kaltstart. Aus dem Standby (Quick Start+) kommt der Fernseher ohne Kaltstart zurück.';
+    $('boothint').textContent = !b ? '' : !b.luma ? 'Zum Umschalten muss die App „LUMA Apps Only“ installiert sein.' :
+      stale ? 'Luma wurde aktualisiert. Mit OK auf „Startbildschirm“ wird die neue Fassung eingerichtet.' :
+      on ? 'Startet der Fernseher abgesichert (Failsafe) oder kommt Luma nicht hoch, erscheint das LG-Menü.' : 'Gilt nach einem Kaltstart. Aus dem Standby (Quick Start+) kommt der Fernseher ohne Kaltstart zurück.';
   }
   function openBoot(open) {
     items = open ? SUB : MAIN; sel = open ? 0 : 2; $('boot').className = open ? '' : 'off';
@@ -123,10 +126,10 @@
   }
   function switchHome() {
     if (!boot || !boot.luma) return;
-    var to = boot.home === 'luma' ? 'lg' : 'luma';
+    var to = boot.home === 'luma' && boot.fresh ? 'lg' : 'luma';
     change(to === 'luma' ? 'Luma wird als Startbildschirm eingerichtet …' : 'Das LG-Menü wird wiederhergestellt …',
       to === 'luma' ? 'cd /tmp && echo y | sh ' + LUMA + '/home.sh enable && sh ' + LH + '/home.sh startup-home on; sync' : 'sh ' + LH + '/home.sh disable; sync',
-      function () { return boot.home === to; });
+      function () { return boot.home === to && (to === 'lg' || boot.fresh); });
   }
   function pick(open) {
     if (open && (!boot || boot.home !== 'luma' || !boot.able)) return;

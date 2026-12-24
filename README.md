@@ -20,6 +20,8 @@ Der Zeiger der Magic Remote geht auch. Der Schalter gilt erst, wenn man wirklich
 ## Startbildschirm und Start-App
 
 - **Startbildschirm:** wechselt zwischen dem LG-Menü und einem eigenen Launcher. Unterstützt wird zurzeit LUMA Apps Only. LGs Dateien bleiben unverändert, der Wechsel zurück stellt alles wieder her.
+- **Sicherheitsnetz:** Startet der Fernseher abgesichert (Failsafe), erscheint das originale LG-Menü, sonst der eigene Launcher. Stürzt der Launcher beim Einschalten ab, wird nach etwa einer Minute automatisch auf das LG-Menü umgeschaltet. Wurde er gelöscht, kommt es sofort.
+- **Nach einem Update des Launchers** zeigt die Zeile „bitte erneuern“. Einmal OK richtet die neue Fassung ein.
 - **Nach dem Kaltstart öffnen:** eine App oder ein HDMI-Eingang, der nach dem Kaltstart von selbst aufgeht. Das geht nur mit dem eigenen Launcher als Startbildschirm.
 - Die Seite zeigt auch den letzten Eingang, den der Fernseher gespeichert hat.
 
