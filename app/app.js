@@ -1,8 +1,9 @@
 'use strict';
-// Shows how the TV was started and restarts it, normally or in failsafe mode.
+// Shows how the TV was started, restarts it (normally or in failsafe mode) and chooses
+// the home screen and the app that opens after a cold start.
 // Everything that needs root is done by the service of Homebrew Channel.
 (function () {
-  var VERSION = '1.2.0', HB = 'luna://org.webosbrew.hbchannel.service/';
+  var VERSION = '1.3.0', HB = 'luna://org.webosbrew.hbchannel.service/';
   // The startup script leaves these traces: it holds the lock while it runs, and only
   // a normal start writes the motd. The failsafe flag alone says nothing about this
   // start, because a failsafe start deletes it after some seconds.
@@ -16,15 +17,22 @@
     'm mem; cat /proc/meminfo; m apps; df -k /media/developer | tail -n 1; m temp; cat /sys/class/thermal/thermal_zone0/temp; ' +
     'm mac; cat /sys/class/net/wlan0/address; m lanmac; cat /sys/class/net/eth0/address; m telnet; ps -ef | grep "[/]bin/telnetd"; ' +
     'm hooks; ls /var/lib/webosbrew/init.d; for f in ' + APPS + '/*/appinfo.json; do m app; cat "$f"; done; true';
+  // The home screen is changed by the scripts of the Luma app. They mount it over LG's
+  // menu and undo that completely; the app to open is one line for Luma's boot script.
+  var LUMA = APPS + '/io.github.page437.luma', LH = '/var/lib/luma-home';
+  var BOOT = 'm() { echo; echo "@@$1"; }; m luma; [ -f ' + LUMA + '/home.sh ] && echo ja; m early; grep -q start-app ' + LH + '/home.sh && echo ja; ' +
+    'm home; grep -q "\\"enabled\\": true" ' + LH + '/state.json && echo luma; m target; cat ' + LH + '/start-app; ' +
+    'm last; cat ' + LH + '/input-policy.json || cat /var/lib/eim/lastinput; m log; tail -n 3 ' + LH + '/boot.log; ' +
+    'm points; luna-send -n 1 luna://com.webos.applicationManager/listLaunchPoints "{}" </dev/null; true';
   var $ = function (id) { return document.getElementById(id); };
-  var items = ['failsafe', 'reboot', 'more', 'close'], sel = 1, wanted = null, state = null, page = false, misses = 0, open = [], busy = false, bornAt = Date.now();
+  var MAIN = ['failsafe', 'reboot', 'start', 'more', 'close'], SUB = ['home', 'target', 'back'], items = MAIN, sel = 1, boot = null, picking = null, wanted = null, state = null, page = false, misses = 0, open = [], busy = false, bornAt = Date.now();
 
-  function luna(method, params) {
+  function luna(method, params, patience) {
     return new Promise(function (resolve, reject) {
       if (!window.PalmServiceBridge) { reject(new Error('Das geht nur auf dem Fernseher.')); return; }
       // Kept until the answer is there, or the browser may throw the line away.
       var bridge = new window.PalmServiceBridge(), done = function () { open = open.filter(function (x) { return x !== bridge; }); }; open.push(bridge);
-      var late = setTimeout(function () { done(); reject(new Error('Der Homebrew Channel antwortet nicht.')); }, 8000);
+      var late = setTimeout(function () { done(); reject(new Error('Der Homebrew Channel antwortet nicht.')); }, patience || 8000);
       bridge.onservicecallback = function (msg) {
         clearTimeout(late); done();
         var r = {}; try { r = JSON.parse(msg); } catch (e) { /* treated as failure */ }
@@ -69,9 +77,79 @@
       ['IP-Adresse', state.ip || 'kein Netzwerk'], ['Startprogramme', !state.hooks ? 'keine' : state.mode === 'normal' ? state.hooks + ' gestartet' : state.mode === 'busy' ? 'starten gerade' : state.hooks + ', nicht gestartet']
     ].forEach(function (f) { var li = document.createElement('li'), b = document.createElement('b'); li.textContent = f[0] + ': '; b.textContent = f[1]; li.appendChild(b); facts.appendChild(li); });
     var sw = $('failsafe').querySelector('b'); sw.textContent = wanted ? 'An' : 'Aus'; sw.className = wanted ? 'on' : '';
-    $('reboot').textContent = wanted ? 'Jetzt abgesichert neu starten' : 'Jetzt normal neu starten';
+    $('reboot').textContent = wanted ? 'Kaltstart, abgesichert' : 'Kaltstart: jetzt neu starten';
     $('hint').textContent = wanted ? 'Abgesichert heißt: Update-Sperre, SSH und Startprogramme bleiben dann aus. Nur zur Fehlersuche.' : '';
     items.forEach(function (id, i) { $(id).className = 'opt' + (i === sel ? ' sel' : ''); });
+    if (items === SUB) drawBoot();
+  }
+  // --- home screen and start app ---
+  function json(s) { try { return JSON.parse(String(s || '')); } catch (e) { return {}; } }
+  function parts(text) {
+    var got = {};
+    String(text || '').split('\n@@').slice(1).forEach(function (p) { var cut = p.indexOf('\n'); got[p.slice(0, cut)] = p.slice(cut + 1).trim(); });
+    return got;
+  }
+  function readBoot() {
+    return luna('exec', { command: BOOT }).then(function (r) {
+      var g = parts(r.stdoutString), last = json(g.last); last = last.lastinput || last;
+      var apps = (json(g.points).launchPoints || []).filter(function (a) { return a.id && a.title && a.id !== 'io.github.page437.luma' && a.id !== 'io.github.page437.neustart'; })
+        .map(function (a) { return { id: a.id, title: a.title }; }).sort(function (a, b) { return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1; });
+      var inputs = [1, 2, 3, 4].map(function (n) { return { id: 'com.webos.app.hdmi' + n, title: 'HDMI ' + n }; });
+      boot = { luma: g.luma === 'ja', able: /ja/.test(g.early || ''), home: g.home === 'luma' ? 'luma' : 'lg', target: g.target || '', last: last.physicalLastSourceAppId || last.appId || '',
+        list: [{ id: '', title: 'Startbildschirm' }].concat(inputs, apps.filter(function (a) { return !/^com\.webos\.app\.hdmi/.test(a.id); })) };
+    });
+  }
+  function name(id) { var hit = boot.list.filter(function (a) { return a.id === id; })[0]; return hit ? hit.title : id; }
+  function drawBoot() {
+    var b = boot, on = b && b.home === 'luma';
+    $('last').textContent = !b ? 'Einen Moment …' : 'Letzter Eingang, den der Fernseher gespeichert hat: ' + (b.last ? name(b.last) : 'keiner');
+    $('after').textContent = !b ? '' : 'Nach dem Kaltstart erscheint: ' + (on ? (b.target ? 'kurz Luma, dann ' + name(b.target) : 'Luma') : (b.last ? name(b.last) : 'das LG-Menü'));
+    $('home').querySelector('b').textContent = !b ? '' : on ? 'Luma' : 'LG-Menü';
+    $('target').querySelector('b').textContent = !b ? '' : !on ? 'nur mit Luma' : !b.able ? 'erst Luma aktualisieren' : name(b.target);
+    $('boothint').textContent = !b ? '' : !b.luma ? 'Zum Umschalten muss die App „Luma Apps“ installiert sein.' : 'Gilt nach einem Kaltstart. Aus dem Standby (Quick Start+) kommt der Fernseher ohne Kaltstart zurück.';
+  }
+  function openBoot(open) {
+    items = open ? SUB : MAIN; sel = open ? 0 : 2; $('boot').className = open ? '' : 'off';
+    if (open) { boot = null; readBoot().then(draw).catch(function (e) { $('last').textContent = e.message; }); }
+    draw();
+  }
+  // Runs a change, reads the result back from the TV and reports what is really set.
+  function change(text, command, good) {
+    busy = true; cover(text);
+    luna('exec', { command: command }, 45000).catch(function () { return null; }).then(readBoot).then(function () {
+      if (!good()) throw new Error('Das hat nicht geklappt. Bitte noch einmal versuchen.');
+      busy = false; cover(''); draw();
+    }).catch(function (e) { cover(e.message); setTimeout(function () { busy = false; cover(''); draw(); }, 4000); });
+  }
+  function switchHome() {
+    if (!boot || !boot.luma) return;
+    var to = boot.home === 'luma' ? 'lg' : 'luma';
+    change(to === 'luma' ? 'Luma wird als Startbildschirm eingerichtet …' : 'Das LG-Menü wird wiederhergestellt …',
+      to === 'luma' ? 'cd /tmp && echo y | sh ' + LUMA + '/home.sh enable && sh ' + LH + '/home.sh startup-home on; sync' : 'sh ' + LH + '/home.sh disable; sync',
+      function () { return boot.home === to; });
+  }
+  function pick(open) {
+    if (open && (!boot || boot.home !== 'luma' || !boot.able)) return;
+    picking = open ? Math.max(0, boot.list.map(function (a) { return a.id; }).indexOf(boot.target)) : null;
+    $('pick').className = open ? '' : 'off'; if (!open) return;
+    var box = $('list'); box.innerHTML = '';
+    boot.list.forEach(function (a, i) {
+      var d = document.createElement('div'); d.textContent = a.title;
+      d.addEventListener('mouseover', function () { if (picking !== i) { picking = i; drawPick(); } });
+      d.addEventListener('click', function () { picking = i; choose(); }); box.appendChild(d);
+    });
+    drawPick();
+  }
+  function drawPick() {
+    var box = $('list'), all = box.children;
+    for (var i = 0; i < all.length; i++) all[i].className = (boot.list[i].id === boot.target ? 'now ' : '') + (i === picking ? 'sel' : '');
+    var d = all[picking], top = d.offsetTop - box.offsetTop;
+    if (top < box.scrollTop) box.scrollTop = top; else if (top + 86 > box.scrollTop + box.clientHeight) box.scrollTop = top + 86 - box.clientHeight;
+  }
+  function choose() {
+    var id = boot.list[picking].id; pick(false);
+    if (!/^[A-Za-z0-9._-]*$/.test(id)) return;
+    change('Wird gespeichert …', id ? 'echo ' + id + ' > ' + LH + '/start-app && sync' : 'rm -f ' + LH + '/start-app && sync', function () { return boot.target === id; });
   }
   function gb(kb) { return (kb / 1048576).toFixed(1).replace('.', ',') + ' GB'; }
   function details(text) {
@@ -138,23 +216,29 @@
   function quit() { if (window.webOSSystem && window.webOSSystem.close) window.webOSSystem.close(); window.close(); }
   function press(id) {
     if (busy) return;
-    if (id === 'failsafe') { if (ready()) { wanted = !wanted; draw(); } } else if (id === 'reboot') reboot(); else if (id === 'more') { if (ready()) turnPage(true); } else quit();
+    if (id === 'failsafe') { if (ready()) { wanted = !wanted; draw(); } } else if (id === 'reboot') reboot(); else if (id === 'start') { if (ready()) openBoot(true); } else if (id === 'home') switchHome(); else if (id === 'target') pick(true); else if (id === 'back') openBoot(false); else if (id === 'more') { if (ready()) turnPage(true); } else quit();
   }
 
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (page) { if (k === 461 || k === 27 || k === 13) { e.preventDefault(); if (!e.repeat) turnPage(false); } return; }
-    if (k === 461 || k === 27) { e.preventDefault(); if (!busy) quit(); return; }
-    if (k === 38 || k === 40) { e.preventDefault(); sel = (sel + (k === 40 ? 1 : items.length - 1)) % items.length; draw(); }
+    if (picking !== null) {
+      e.preventDefault(); var step = { 37: -1, 39: 1, 38: -4, 40: 4 }[k], to = picking + step;
+      if (k === 461 || k === 27) pick(false); else if (k === 13) { if (!e.repeat) choose(); }
+      else if (step) { if (to >= 0 && to < boot.list.length) picking = to; else if (step === 4) picking = boot.list.length - 1; drawPick(); }
+      return;
+    }
+    if (k === 461 || k === 27) { e.preventDefault(); if (busy) return; if (items === SUB) openBoot(false); else quit(); return; }
+    if (k === 38 || k === 40) { e.preventDefault(); if (busy) return; sel = (sel + (k === 40 ? 1 : items.length - 1)) % items.length; draw(); }
     // The press that opened the app, or a held key, must not restart the TV.
     else if (k === 13) { e.preventDefault(); if (!e.repeat && Date.now() - bornAt > 1000) press(items[sel]); }
     else if ((k === 37 || k === 39) && items[sel] === 'failsafe') { e.preventDefault(); if (!busy && ready()) { wanted = k === 39; draw(); } }
   });
   $('page').addEventListener('click', function () { turnPage(false); });
-  items.forEach(function (id, i) {
+  [MAIN, SUB].forEach(function (group) { group.forEach(function (id, i) {
     $(id).addEventListener('mouseover', function () { if (sel !== i) { sel = i; draw(); } });
     $(id).addEventListener('click', function () { if (Date.now() - bornAt > 1000) { sel = i; draw(); press(id); } });
-  });
+  }); });
 
   $('foot').textContent = 'Version ' + VERSION + ' · created by page437 with claude.ai';
   draw(); look().then(draw);

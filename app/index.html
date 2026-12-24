@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Neustart</title>
+<title>Systemtools</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>Neustart</h1>
+<h1>Systemtools</h1>
 <section id="info">
   <div id="state"><i></i><div><h2></h2><p></p></div></div>
   <ul id="facts"></ul>
@@ -14,12 +14,20 @@
 <section id="menu">
   <div class="opt" id="failsafe"><span>Abgesicherter Modus beim nächsten Start</span><b></b></div>
   <div class="opt" id="reboot"></div>
+  <div class="opt" id="start">Startbildschirm und Start-App</div>
   <div class="opt" id="more">Alle Infos anzeigen</div>
   <div class="opt" id="close">Schließen, nichts ändern</div>
 </section>
 <p id="hint"></p>
 <p id="foot"></p>
 <div id="page" class="off"><h1>Alle Infos</h1><div id="groups"></div><p>Zurück oder OK: schließen</p></div>
+<div id="boot" class="off">
+  <h1>Startbildschirm und Start-App</h1>
+  <section id="bootinfo"><p id="last"></p><p id="after"></p></section>
+  <section><div class="opt" id="home"><span>Startbildschirm</span><b></b></div><div class="opt" id="target"><span>Nach dem Kaltstart öffnen</span><b></b></div><div class="opt" id="back">Zurück</div></section>
+  <p id="boothint"></p>
+</div>
+<div id="pick" class="off"><h1>Nach dem Kaltstart öffnen</h1><div id="list"></div><p>OK: auswählen · Zurück: nichts ändern</p></div>
 <div id="cover" class="off"></div>
 <script src="app.js"></script>
 </body>

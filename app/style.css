@@ -31,4 +31,17 @@ section { width: 1240px; }
 .group span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group b { color: #f2f5f9; margin-left: 24px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cover { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: #10151d; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; font-size: 44px; line-height: 1.5; }
+.opt { white-space: nowrap; }
+#menu .opt { min-height: 74px; margin-bottom: 11px; }
+#boot, #pick { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: #10151d; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#bootinfo { background: #1a222e; border-radius: 26px; padding: 28px 44px; margin-bottom: 26px; font-size: 30px; line-height: 1.6; color: #b4bfcd; }
+#home, #target { justify-content: space-between; }
+#home b, #target b { max-width: 620px; overflow: hidden; text-overflow: ellipsis; color: #5cc8ff; }
+#boothint { width: 1240px; min-height: 80px; margin-top: 10px; font-size: 26px; line-height: 1.4; text-align: center; color: #ffce73; }
+#pick { justify-content: flex-start; padding: 44px 70px; }
+#list { width: 1780px; height: 860px; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; }
+#list div { width: 429px; height: 72px; margin: 0 8px 14px; padding: 0 22px; line-height: 62px; border-radius: 16px; border: 5px solid transparent; background: #263041; font-size: 27px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+#list .now { color: #5cc8ff; }
+#list .sel { border-color: #5cc8ff; background: #2f3d53; }
+#pick > p { position: absolute; bottom: 26px; font-size: 22px; color: #8c99ab; }
 .off { display: none !important; }

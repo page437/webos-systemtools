@@ -17,11 +17,12 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
       window.PalmServiceBridge = function () {
         this.call = (uri, body) => {
           const m = uri.split('/').pop(), q = JSON.parse(body); if (m !== 'getConfiguration' && !/uptime|@@/.test(q.command)) calls.push([m, q]);
+          const c = q.command || ''; if (tv.boot && !tv.stuck) { if (/home\.sh enable/.test(c)) tv.boot.home = 'luma'; if (/home\.sh disable/.test(c)) tv.boot.home = ''; const t = c.match(/^echo (\S+) >/); if (t) tv.boot.target = t[1]; if (/^rm -f/.test(c)) tv.boot.target = ''; }
           let r = { returnValue: true };
           if (tv.dead) r = { returnValue: false, errorText: 'Dienst fehlt' };
           else if (m === 'getConfiguration') r = { returnValue: true, root: tv.root !== false, failsafe: !!tv.failsafe, sshdEnabled: true, blockUpdates: true };
           else if (m === 'setConfiguration' && !tv.stuck) tv.failsafe = q.failsafe;
-          else if (m === 'exec') r.stdoutString = /@@/.test(q.command) ? tv.details : tv.probe;
+          else if (m === 'exec') r.stdoutString = /@@\$1"; }; m luma/.test(q.command) ? '\n@@luma\nja\n\n@@early\n' + (tv.boot.old ? '' : 'ja') + '\n\n@@home\n' + tv.boot.home + '\n\n@@target\n' + tv.boot.target + '\n\n@@last\n{\n "lastinput":{"physicalLastSourceAppId":"com.webos.app.hdmi1"}}\n\n@@points\n' + JSON.stringify({ launchPoints: tv.boot.apps }) : /@@/.test(q.command) ? tv.details : tv.probe;
           setTimeout(() => this.onservicecallback(JSON.stringify(r)), 20);
         };
       };
@@ -89,6 +90,30 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
       const p = await open({ probe: NORMAL, stuck: true }); await wait(1100); await p.click('#failsafe'); await p.click('#reboot'); await wait(300);
       ok('nicht gespeichert: kein Neustart', !(await p.calls()).some((c) => c[0] === 'reboot') && /nicht speichern/.test(await p.t('#cover')), await p.calls());
       await p.keyboard.press('Escape'); await wait(5400); ok('danach wieder bedienbar', await p.$eval('#cover', (x) => x.className === 'off'));
+    })()
+    ,(async () => {
+      const apps = Array.from({ length: 60 }, (_, i) => ({ id: 'test.app' + i, title: (i === 7 ? '<b>Sehr langer Name</b> ' : 'App ') + String(i).padStart(2, '0') })).concat({ id: 'netflix', title: 'Netflix' }, { id: 'com.webos.app.hdmi1', title: 'HDMI 1' }, { id: 'boese; reboot', title: 'Zeichen' });
+      const p = await open({ probe: NORMAL, boot: { home: '', target: '', apps } }), key = async (...k) => { for (const x of k) await p.keyboard.press(x); await wait(150); };
+      await wait(1100); await key('ArrowDown', 'Enter');
+      ok('Start-Seite: LG-Menü und letzter Eingang', /gespeichert hat: HDMI 1/.test(await p.t('#last')) && await p.t('#home b') === 'LG-Menü' && /nur mit Luma/.test(await p.t('#target b')), await p.t('#boot'));
+      await key('ArrowDown', 'Enter'); ok('ohne Luma keine App-Auswahl', await p.$eval('#pick', (x) => x.className === 'off'));
+      await key('ArrowUp', 'Enter'); await wait(200); ok('auf Luma umgeschaltet', await p.t('#home b') === 'Luma' && /home\.sh enable .*startup-home on/.test((await p.calls())[0][1].command), await p.calls());
+      if (out) await p.screenshot({ path: out + '/start.png' });
+      await key('ArrowDown', 'Enter'); ok('Auswahl offen', await p.$$eval('#list div', (d) => d.length === 1 + 4 + 62 && d[0].className === 'now sel'), await p.t('#list'));
+      await key('ArrowRight', 'ArrowDown', 'ArrowDown'); if (out) await p.screenshot({ path: out + '/auswahl.png' });
+      for (let i = 0; i < 20; i++) await p.keyboard.press('ArrowDown');
+      ok('Liste rollt mit', await p.$eval('#list .sel', (d) => { const a = d.getBoundingClientRect(), l = d.parentNode.getBoundingClientRect(); return a.bottom <= l.bottom + 1 && a.top >= l.top; }));
+      await p.$$eval('#list div', (d) => d.filter((x) => x.textContent === 'Netflix')[0].click()); await wait(200);
+      ok('Start-App gespeichert', await p.t('#target b') === 'Netflix' && /kurz Luma, dann Netflix/.test(await p.t('#after')), await p.t('#boot'));
+      const n = (await p.calls()).length; await key('Enter'); await p.$$eval('#list div', (d) => d.filter((x) => x.textContent === 'Zeichen')[0].click()); await wait(200);
+      ok('unerlaubte Kennung wird nie ausgeführt', (await p.calls()).length === n, await p.calls());
+      await key('Enter'); await p.$$eval('#list div', (d) => d[0].click()); await wait(200); ok('zurück auf Startbildschirm', await p.t('#target b') === 'Startbildschirm');
+      await key('ArrowUp', 'Enter'); await wait(200); ok('zurück aufs LG-Menü', await p.t('#home b') === 'LG-Menü');
+      await key('Escape'); ok('Zurück führt zur Hauptseite', await p.$eval('#boot', (x) => x.className === 'off') && !(await p.calls()).some((c) => c[0] === 'close' || c[0] === 'reboot'), await p.calls());
+    })(),
+    (async () => {
+      const p = await open({ probe: NORMAL, stuck: true, boot: { home: '', target: '', apps: [] } }); await wait(1100); await p.click('#start'); await wait(150); await p.click('#home'); await wait(300);
+      ok('Umschalten gescheitert: ehrliche Meldung', /nicht geklappt/.test(await p.t('#cover')), await p.t('#cover')); await wait(4100); ok('weiter LG-Menü angezeigt', await p.t('#home b') === 'LG-Menü');
     })()
   ]);
   await b.close(); console.log('Falsch: ' + bad); process.exit(bad ? 1 : 0);

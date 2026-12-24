@@ -1,6 +1,8 @@
-# Neustart für LG webOS
+# Systemtools für LG webOS
 
-Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) und Root: Sie zeigt, **wie der Fernseher gestartet ist**, und startet ihn mit einem Druck neu, normal oder abgesichert.
+Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) und Root: Sie zeigt, **wie der Fernseher gestartet ist**, macht auf Knopfdruck einen **Kaltstart** (normal oder abgesichert) und legt fest, **was nach dem Einschalten erscheint**.
+
+*Hieß bis Version 1.2.0 „Neustart“. Die Kennung ist gleich geblieben, ein Update genügt.*
 
 *created by page437 with [claude.ai](https://claude.ai)*
 
@@ -14,6 +16,15 @@ Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webo
 | Zurück | schließen, ohne etwas zu ändern |
 
 Der Zeiger der Magic Remote geht auch. Der Schalter gilt erst, wenn man wirklich neu startet.
+
+## Startbildschirm und Start-App
+
+- **Tipp:** Mit Luma Apps als Startbildschirm ist der Fernseher sehr schnell da: nach einem Kaltstart rund 24 Sekunden bis zur App-Übersicht (gemessen auf webOS 6.5.3), ohne LG-Menü oder HDMI-Eingang davor.
+- **Startbildschirm:** wechselt zwischen dem LG-Menü und [Luma Apps](https://github.com/page437/lg-luma). LGs Dateien bleiben unverändert, der Wechsel zurück stellt alles wieder her.
+- **Nach dem Kaltstart öffnen:** eine App oder ein HDMI-Eingang, der direkt nach Luma aufgeht. Dafür muss Luma Apps ab 1.0.1 der Startbildschirm sein.
+- Die Seite zeigt auch den letzten Eingang, den der Fernseher gespeichert hat.
+
+Beides gilt nach einem Kaltstart. Mit „Quick Start+“ geht der Fernseher beim Ausschalten nur in den Standby und kommt ohne Kaltstart zurück.
 
 ## Was die Anzeige bedeutet
 
