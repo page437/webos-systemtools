@@ -1,8 +1,8 @@
 #!/bin/sh
-# Builds dist/io.github.page437.neustart_<version>_all.ipk without any LG tools.
+# Builds dist/io.github.page437.systemtools_<version>_all.ipk without any LG tools.
 set -eu
 cd "$(dirname "$0")/.."
-id=io.github.page437.neustart
+id=io.github.page437.systemtools
 version=$(node -p 'require("./app/appinfo.json").version')
 grep -q "VERSION = '$version'" app/app.js || { echo "Version in app/app.js passt nicht zu appinfo.json" >&2; exit 1; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT

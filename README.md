@@ -2,7 +2,7 @@
 
 Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) und Root: Sie zeigt, **wie der Fernseher gestartet ist** und **wie stark CPU und RAM ausgelastet sind**, macht auf Knopfdruck einen **Kaltstart** (normal oder abgesichert) und legt fest, **was nach dem Einschalten erscheint**.
 
-*Hieß bis Version 1.2.0 „Neustart“. Die Kennung ist gleich geblieben, ein Update genügt.*
+**Neue Kennung ab 1.6.0:** `io.github.page437.systemtools` (vorher `io.github.page437.neustart`). Der Fernseher hält sie für eine neue App: Systemtools neu installieren und die alte Fassung löschen. Startbildschirm und Start-App bleiben eingestellt.
 
 *created by page437 with [claude.ai](https://claude.ai)*
 
@@ -45,7 +45,7 @@ Der Schalter „Failsafe Mode“ im Homebrew Channel zeigt nur, was für den **n
 
 ## Bauen und testen
 
-- `npm run build` baut `dist/io.github.page437.neustart_<version>_all.ipk` (Node, Python und tar, keine LG-Werkzeuge).
+- `npm run build` baut `dist/io.github.page437.systemtools_<version>_all.ipk` (Node, Python und tar, keine LG-Werkzeuge).
 - `npm test` prüft die Bedienung in Chromium mit einem nachgeahmten Fernseher (Playwright nötig, siehe `test/browser.js`).
 
 Benutzt auf einem Fernseher mit webOS 6. Inoffiziell, ohne Verbindung zu LG oder webosbrew. Lizenz: [MIT](LICENSE).

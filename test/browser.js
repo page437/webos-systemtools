@@ -79,10 +79,10 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
       const q = await open({ probe: NORMAL }); ok('ohne Messwerte: ehrliche Anzeige', /nicht lesbar/.test(await q.t('#ram')), await q.t('#load'));
     })(),
     (async () => {
-      const run = ['airplay', 'com.webos.app.home', 'com.webos.app.hdmi1', 'io.github.page437.luma', 'io.github.page437.neustart', 'netflix', 'test.zaeh', 'boese;reboot'].map((id) => ({ id }));
+      const run = ['airplay', 'com.webos.app.home', 'com.webos.app.hdmi1', 'io.github.page437.luma', 'io.github.page437.systemtools', 'netflix', 'test.zaeh', 'boese;reboot'].map((id) => ({ id }));
       const p = await open({ probe: NORMAL, run, firm: 'test.zaeh' }); await wait(1100); await p.click('#free'); await wait(300);
       ok('RAM freigeben: ehrliches Ergebnis', /^Beendet: Netflix\n50 MB frei geworden, jetzt sind 138 MB frei/.test(await p.t('#cover')), await p.t('#cover'));
-      const c = JSON.stringify(await p.evaluate(() => tv.run.map((a) => a.id))); ok('nur Hintergrund-Apps beendet', !/netflix/.test(c) && /airplay.*home.*hdmi1.*luma.*neustart/.test(c), c);
+      const c = JSON.stringify(await p.evaluate(() => tv.run.map((a) => a.id))); ok('nur Hintergrund-Apps beendet', !/netflix/.test(c) && /airplay.*home.*hdmi1.*luma.*systemtools/.test(c), c);
       const sent = await p.evaluate(() => window.sent); ok('Schutzliste und Kennung geprüft', sent.length === 1 && !/reboot|airplay|app\.home|hdmi|page437/.test(sent[0].split('m() {')[0]), sent);
       const q = await open({ probe: NORMAL, run: [{ id: 'airplay' }] }); await wait(1100); await q.click('#free'); await wait(300); ok('nichts zu beenden', /keine App/.test(await q.t('#cover')), await q.t('#cover'));
       const x = await open({ probe: NORMAL }); await wait(1100); await x.click('#free'); await wait(300); ok('Liste nicht lesbar: Meldung', /nicht lesen/.test(await x.t('#cover')), await x.t('#cover'));

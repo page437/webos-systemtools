@@ -3,7 +3,7 @@
 // the home screen and the app that opens after a cold start.
 // Everything that needs root is done by the service of Homebrew Channel.
 (function () {
-  var VERSION = '1.5.0', HB = 'luna://org.webosbrew.hbchannel.service/';
+  var VERSION = '1.6.0', HB = 'luna://org.webosbrew.hbchannel.service/';
   // The startup script leaves these traces: it holds the lock while it runs, and only
   // a normal start writes the motd. The failsafe flag alone says nothing about this
   // start, because a failsafe start deletes it after some seconds.
@@ -114,7 +114,7 @@
   function readBoot() {
     return luna('exec', { command: BOOT }).then(function (r) {
       var g = parts(r.stdoutString), last = json(g.last); last = last.lastinput || last;
-      var apps = (json(g.points).launchPoints || []).filter(function (a) { return a.id && a.title && a.id !== 'io.github.page437.luma' && a.id !== 'io.github.page437.neustart'; })
+      var apps = (json(g.points).launchPoints || []).filter(function (a) { return a.id && a.title && a.id !== 'io.github.page437.luma' && a.id !== 'io.github.page437.systemtools'; })
         .map(function (a) { return { id: a.id, title: a.title }; }).sort(function (a, b) { return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : 1; });
       var inputs = [1, 2, 3, 4].map(function (n) { return { id: 'com.webos.app.hdmi' + n, title: 'HDMI ' + n }; });
       boot = { luma: g.luma === 'ja', able: /ja/.test(g.early || ''), fresh: g.fresh === 'ja', home: g.home === 'luma' ? 'luma' : 'lg', target: g.target || '', last: last.physicalLastSourceAppId || last.appId || '',
@@ -179,7 +179,7 @@
   // --- free memory ---
   // Closes what the TV keeps in memory behind this app. Never the home screen, an input,
   // AirPlay or this app itself. Clearing the cache would gain nothing: it counts as free.
-  var KEEP = /^(airplay|io\.github\.page437\.(luma|neustart)|com\.webos\.app\.(home|fullhome|livetv|hdmi\d|externalinput.*|screensaver|softwareupdate))$/;
+  var KEEP = /^(airplay|io\.github\.page437\.(luma|systemtools)|com\.webos\.app\.(home|fullhome|livetv|hdmi\d|externalinput.*|screensaver|softwareupdate))$/;
   var RUNNING = 'm() { echo; echo "@@$1"; }; m run; luna-send -n 1 luna://com.webos.applicationManager/running "{}" </dev/null; m mem; cat /proc/meminfo; ' +
     'm points; luna-send -n 1 luna://com.webos.applicationManager/listLaunchPoints "{}" </dev/null; true';
   function readRunning(before) {
