@@ -3,13 +3,14 @@
 // the home screen and the app that opens after a cold start.
 // Everything that needs root is done by the service of Homebrew Channel.
 (function () {
-  var VERSION = '1.3.2', HB = 'luna://org.webosbrew.hbchannel.service/';
+  var VERSION = '1.5.0', HB = 'luna://org.webosbrew.hbchannel.service/';
   // The startup script leaves these traces: it holds the lock while it runs, and only
   // a normal start writes the motd. The failsafe flag alone says nothing about this
   // start, because a failsafe start deletes it after some seconds.
   var PROBE = 'cut -d. -f1 /proc/uptime; [ -e /tmp/webosbrew_startup ] && echo ran; [ -e /tmp/webosbrew_startup.lock ] && echo busy; ' +
     '[ -e /tmp/motd ] && echo normal; ps -ef 2>/dev/null | grep -q "[/]bin/dropbear" && echo ssh; echo "hooks $(ls /var/lib/webosbrew/init.d 2>/dev/null | wc -l)"; ' +
-    "ip -4 -o addr show scope global | sed -n 's/.* \\(eth\\|wlan\\)[0-9]* *inet \\([0-9.]*\\).*/ip \\2/p'";
+    "ip -4 -o addr show scope global | sed -n 's/.* \\(eth\\|wlan\\)[0-9]* *inet \\([0-9.]*\\).*/ip \\2/p'; " +
+    "sed -n 's/^cpu  */cpu /p' /proc/stat; sed -n 's/^\\(MemTotal\\|MemAvailable\\): *\\([0-9]*\\).*/\\1 \\2/p' /proc/meminfo";
   // Everything for the page with all details. Each part is marked, a missing one is left out.
   var APPS = '/media/developer/apps/usr/palm/applications', LS = 'luna-send -n 1 luna://com.webos.service.';
   var DETAILS = 'm() { echo; echo "@@$1"; }; m tv; ' + LS + 'tv.systemproperty/getSystemInfo \'{"keys":["modelName","firmwareVersion","sdkVersion"]}\' </dev/null; ' +
@@ -25,7 +26,7 @@
     'm last; cat ' + LH + '/input-policy.json || cat /var/lib/eim/lastinput; m log; tail -n 3 ' + LH + '/boot.log; ' +
     'm points; luna-send -n 1 luna://com.webos.applicationManager/listLaunchPoints "{}" </dev/null; true';
   var $ = function (id) { return document.getElementById(id); };
-  var MAIN = ['failsafe', 'reboot', 'start', 'more', 'close'], SUB = ['home', 'target', 'back'], items = MAIN, sel = 1, boot = null, picking = null, wanted = null, state = null, page = false, misses = 0, open = [], busy = false, bornAt = Date.now();
+  var MAIN = ['failsafe', 'reboot', 'start', 'free', 'more', 'close'], SUB = ['home', 'target', 'back'], items = MAIN, sel = 1, boot = null, picking = null, wanted = null, state = null, page = false, misses = 0, open = [], busy = false, ticks = null, cpu = null, bornAt = Infinity;
 
   function luna(method, params, patience) {
     return new Promise(function (resolve, reject) {
@@ -46,8 +47,9 @@
     return Promise.all([luna('getConfiguration'), luna('exec', { command: PROBE })]).then(function (r) {
       var out = String(r[1].stdoutString || '').split('\n'), has = function (x) { return out.indexOf(x) >= 0; };
       var all = function (x) { return out.filter(function (l) { return l.indexOf(x + ' ') === 0; }).map(function (l) { return l.slice(x.length + 1).trim(); }); };
-      misses = 0;
+      misses = 0; measure(all('cpu')[0]);
       state = {
+        ram: parseInt(all('MemTotal')[0], 10) || 0, free: parseInt(all('MemAvailable')[0], 10) || 0,
         root: r[0].root !== false, next: !!r[0].failsafe, sshWanted: !!r[0].sshdEnabled, updates: !!r[0].blockUpdates,
         up: parseInt(out[0], 10) || 0, ssh: has('ssh'), ip: all('ip').join(', '), hooks: parseInt(all('hooks')[0], 10) || 0,
         mode: has('busy') ? 'busy' : has('normal') ? 'normal' : has('ran') ? 'failsafe' : 'unknown'
@@ -55,6 +57,20 @@
       // While starting, the flag is only a safety net and not a wish.
       if (wanted === null && state.mode !== 'busy') wanted = state.next;
     }).catch(function (e) { if (!ready() || ++misses > 2) state = { error: e.message }; });
+  }
+
+  // The kernel only counts up, so the load is the difference between two looks.
+  function measure(line) {
+    var n = String(line || '').split(/\s+/).map(Number), now = { all: 0, idle: n[3] + n[4] };
+    n.slice(0, 8).forEach(function (x) { now.all += x; });
+    if (!(now.all > 0)) return;
+    var all = ticks ? now.all - ticks.all : 0;
+    if (all > 0) cpu = Math.max(0, Math.min(100, Math.round(100 - 100 * (now.idle - ticks.idle) / all)));
+    ticks = now;
+  }
+  function bar(id, percent, text) {
+    $(id).querySelector('b').textContent = text;
+    var fill = $(id).querySelector('i'); fill.style.width = (percent || 0) + '%'; fill.className = percent >= 90 ? 'full' : '';
   }
 
   function since(s) {
@@ -76,6 +92,12 @@
       ['Nächster Start', state.mode === 'busy' ? 'noch offen' : state.next ? 'abgesichert' : 'normal'], ['Update-Sperre', !state.updates ? 'aus' : state.mode === 'normal' ? 'aktiv' : 'noch nicht aktiv'],
       ['IP-Adresse', state.ip || 'kein Netzwerk'], ['Startprogramme', !state.hooks ? 'keine' : state.mode === 'normal' ? state.hooks + ' gestartet' : state.mode === 'busy' ? 'starten gerade' : state.hooks + ', nicht gestartet']
     ].forEach(function (f) { var li = document.createElement('li'), b = document.createElement('b'); li.textContent = f[0] + ': '; b.textContent = f[1]; li.appendChild(b); facts.appendChild(li); });
+    $('load').className = ready() ? '' : 'off';
+    if (ready()) {
+      var used = state.ram && state.free ? Math.round(100 - 100 * state.free / state.ram) : null;
+      bar('cpu', cpu, cpu === null ? 'wird gemessen …' : cpu + ' %');
+      bar('ram', used, used === null ? 'nicht lesbar' : used + ' % (' + gb(state.ram - state.free) + ' von ' + gb(state.ram) + ')');
+    }
     var sw = $('failsafe').querySelector('b'); sw.textContent = wanted ? 'An' : 'Aus'; sw.className = wanted ? 'on' : '';
     $('reboot').textContent = wanted ? 'Kaltstart, abgesichert' : 'Kaltstart: jetzt neu starten';
     $('hint').textContent = wanted ? 'Abgesichert heißt: Update-Sperre, SSH und Startprogramme bleiben dann aus. Nur zur Fehlersuche.' : '';
@@ -112,7 +134,7 @@
       on ? 'Startet der Fernseher abgesichert (Failsafe) oder kommt Luma nicht hoch, erscheint das LG-Menü.' : 'Gilt nach einem Kaltstart. Aus dem Standby (Quick Start+) kommt der Fernseher ohne Kaltstart zurück.';
   }
   function openBoot(open) {
-    items = open ? SUB : MAIN; sel = open ? 0 : 2; $('boot').className = open ? '' : 'off';
+    items = open ? SUB : MAIN; sel = open ? 0 : MAIN.indexOf('start'); $('boot').className = open ? '' : 'off';
     if (open) { boot = null; readBoot().then(draw).catch(function (e) { $('last').textContent = e.message; }); }
     draw();
   }
@@ -153,6 +175,38 @@
     var id = boot.list[picking].id; pick(false);
     if (!/^[A-Za-z0-9._-]*$/.test(id)) return;
     change('Wird gespeichert …', id ? 'echo ' + id + ' > ' + LH + '/start-app && sync' : 'rm -f ' + LH + '/start-app && sync', function () { return boot.target === id; });
+  }
+  // --- free memory ---
+  // Closes what the TV keeps in memory behind this app. Never the home screen, an input,
+  // AirPlay or this app itself. Clearing the cache would gain nothing: it counts as free.
+  var KEEP = /^(airplay|io\.github\.page437\.(luma|neustart)|com\.webos\.app\.(home|fullhome|livetv|hdmi\d|externalinput.*|screensaver|softwareupdate))$/;
+  var RUNNING = 'm() { echo; echo "@@$1"; }; m run; luna-send -n 1 luna://com.webos.applicationManager/running "{}" </dev/null; m mem; cat /proc/meminfo; ' +
+    'm points; luna-send -n 1 luna://com.webos.applicationManager/listLaunchPoints "{}" </dev/null; true';
+  function readRunning(before) {
+    return luna('exec', { command: before + RUNNING }, 30000).then(function (r) {
+      var g = parts(r.stdoutString), run = json(g.run).running, names = {};
+      if (!run) throw new Error('Die laufenden Apps lassen sich nicht lesen.');
+      (json(g.points).launchPoints || []).forEach(function (a) { names[a.id] = a.title; });
+      return {
+        free: parseInt((/MemAvailable:\s*(\d+)/.exec(g.mem) || [])[1], 10) || 0,
+        apps: run.map(function (a) { return a.id; }).filter(function (id) { return /^[A-Za-z0-9._-]+$/.test(id) && !KEEP.test(id); })
+          .map(function (id) { return { id: id, title: names[id] || id }; })
+      };
+    });
+  }
+  function freeMemory() {
+    busy = true; cover('Hintergrund-Apps werden beendet …');
+    var done = function (text) { cover(text); setTimeout(function () { busy = false; cover(''); look().then(draw); }, 6000); };
+    readRunning('').then(function (old) {
+      if (!old.apps.length) { done('Im Hintergrund läuft keine App, die sich beenden lässt.'); return; }
+      var close = old.apps.map(function (a) { return "luna-send -n 1 luna://com.webos.applicationManager/closeByAppId '{\"id\":\"" + a.id + "\"}' </dev/null; "; }).join('');
+      return readRunning(close + 'sleep 4; ').then(function (now) {
+        var left = now.apps.map(function (a) { return a.id; }), mb = Math.round((now.free - old.free) / 1024);
+        var gone = old.apps.filter(function (a) { return left.indexOf(a.id) < 0; }).map(function (a) { return a.title; });
+        done((gone.length ? 'Beendet: ' + gone.join(', ') : 'Der Fernseher hat keine App beendet.') + '\n' +
+          (mb > 0 ? mb + ' MB frei geworden' : 'Der freie Speicher hat sich kaum verändert') + ', jetzt sind ' + Math.round(now.free / 1024) + ' MB frei.');
+      });
+    }).catch(function (e) { done(e.message); });
   }
   function gb(kb) { return (kb / 1048576).toFixed(1).replace('.', ',') + ' GB'; }
   function details(text) {
@@ -219,7 +273,7 @@
   function quit() { if (window.webOSSystem && window.webOSSystem.close) window.webOSSystem.close(); window.close(); }
   function press(id) {
     if (busy) return;
-    if (id === 'failsafe') { if (ready()) { wanted = !wanted; draw(); } } else if (id === 'reboot') reboot(); else if (id === 'start') { if (ready()) openBoot(true); } else if (id === 'home') switchHome(); else if (id === 'target') pick(true); else if (id === 'back') openBoot(false); else if (id === 'more') { if (ready()) turnPage(true); } else quit();
+    if (id === 'failsafe') { if (ready()) { wanted = !wanted; draw(); } } else if (id === 'reboot') reboot(); else if (id === 'start') { if (ready()) openBoot(true); } else if (id === 'free') { if (ready()) freeMemory(); } else if (id === 'home') switchHome(); else if (id === 'target') pick(true); else if (id === 'back') openBoot(false); else if (id === 'more') { if (ready()) turnPage(true); } else quit();
   }
 
   document.addEventListener('keydown', function (e) {
@@ -244,6 +298,10 @@
   }); });
 
   $('foot').textContent = 'Version ' + VERSION + ' · created by page437 with claude.ai';
+  // Counted from the finished page, so a slow start cannot take the opening press for a choice.
+  window.addEventListener('load', function () { bornAt = Date.now(); });
   draw(); look().then(draw);
+  // The second look soon, it brings the first CPU figure.
+  setTimeout(function () { if (!busy) look().then(draw); }, 2000);
   setInterval(function () { if (!busy && !document.hidden) look().then(draw).then(showPage); }, 5000);
 }());

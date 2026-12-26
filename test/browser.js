@@ -18,11 +18,13 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
         this.call = (uri, body) => {
           const m = uri.split('/').pop(), q = JSON.parse(body); if (m !== 'getConfiguration' && !/uptime|@@/.test(q.command)) calls.push([m, q]);
           const c = q.command || ''; if (tv.boot && !tv.stuck) { if (/home\.sh enable/.test(c)) { tv.boot.home = 'luma'; tv.boot.stale = false; } if (/home\.sh disable/.test(c)) tv.boot.home = ''; const t = c.match(/^echo (\S+) >/); if (t) tv.boot.target = t[1]; if (/^rm -f/.test(c)) tv.boot.target = ''; }
+          window.sent = window.sent || []; if (/closeByAppId/.test(c)) window.sent.push(c);
+          if (/m run;/.test(c)) (c.match(/closeByAppId '\{"id":"([^"]*)/g) || []).forEach((x) => { const id = x.split('"').pop(); if (id !== tv.firm) tv.run = tv.run.filter((a) => a.id !== id); });
           let r = { returnValue: true };
           if (tv.dead) r = { returnValue: false, errorText: 'Dienst fehlt' };
           else if (m === 'getConfiguration') r = { returnValue: true, root: tv.root !== false, failsafe: !!tv.failsafe, sshdEnabled: true, blockUpdates: true };
           else if (m === 'setConfiguration' && !tv.stuck) tv.failsafe = q.failsafe;
-          else if (m === 'exec') r.stdoutString = /@@\$1"; }; m luma/.test(q.command) ? '\n@@luma\nja\n\n@@fresh\n' + (tv.boot.stale ? '' : 'ja') + '\n\n@@early\n' + (tv.boot.old ? '' : 'ja') + '\n\n@@home\n' + tv.boot.home + '\n\n@@target\n' + tv.boot.target + '\n\n@@last\n{\n "lastinput":{"physicalLastSourceAppId":"com.webos.app.hdmi1"}}\n\n@@points\n' + JSON.stringify({ launchPoints: tv.boot.apps }) : /@@/.test(q.command) ? tv.details : tv.probe;
+          else if (m === 'exec') r.stdoutString = /m run;/.test(c) ? (tv.run ? '\n@@run\n' + JSON.stringify({ running: tv.run }) : '') + '\n\n@@mem\nMemAvailable: ' + (500000 - 51200 * (tv.run || []).length) + ' kB\n\n@@points\n{"launchPoints":[{"id":"netflix","title":"Netflix"}]}' : /@@\$1"; }; m luma/.test(q.command) ? '\n@@luma\nja\n\n@@fresh\n' + (tv.boot.stale ? '' : 'ja') + '\n\n@@early\n' + (tv.boot.old ? '' : 'ja') + '\n\n@@home\n' + tv.boot.home + '\n\n@@target\n' + tv.boot.target + '\n\n@@last\n{\n "lastinput":{"physicalLastSourceAppId":"com.webos.app.hdmi1"}}\n\n@@points\n' + JSON.stringify({ launchPoints: tv.boot.apps }) : /@@/.test(q.command) ? tv.details : tv.probe;
           setTimeout(() => this.onservicecallback(JSON.stringify(r)), 20);
         };
       };
@@ -63,6 +65,28 @@ const ok = (what, good, seen) => { if (!good) bad++; console.log((good ? 'ok    
     })(),
     (async () => {
       const p = await open({ probe: NORMAL, failsafe: true }); ok('nächster Start schon abgesichert', await p.t('#failsafe b') === 'An' && /Start: abgesichert/.test(await p.t('#facts')), await p.t('#facts'));
+    })(),
+    (async () => {
+      const stat = (busy, idle, free) => NORMAL + `cpu ${busy} 0 0 ${idle} 0 0 0 0 0 0\nMemTotal 1000000\nMemAvailable ${free}\n`;
+      const p = await open({ probe: stat(1000, 1000, 250000) });
+      ok('Auslastung: RAM sofort, CPU nach der zweiten Messung', /wird gemessen/.test(await p.t('#cpu')) && /RAM: 75 % \(0,7 GB von 1,0 GB\)/.test(await p.t('#ram')), await p.t('#load'));
+      await p.evaluate((x) => { tv.probe = x; }, stat(1300, 1700, 50000)); await wait(2300);
+      ok('CPU-Auslastung aus dem Unterschied', /CPU: 30 %/.test(await p.t('#cpu')) && await p.$eval('#cpu i', (x) => x.style.width === '30%'), await p.t('#load'));
+      ok('fast voller Speicher fällt auf', /95 %/.test(await p.t('#ram')) && await p.$eval('#ram i', (x) => x.className === 'full'), await p.t('#ram'));
+      ok('RAM steht bündig unter der zweiten Spalte', await p.evaluate(() => Math.abs(document.querySelector('#ram').getBoundingClientRect().left - document.querySelectorAll('#facts li')[1].getBoundingClientRect().left) < 1));
+      ok('Hauptseite passt auf den Bildschirm', await p.$eval('#info', (x) => x.getBoundingClientRect().top >= 80) && await p.$eval('#hint', (x) => x.getBoundingClientRect().bottom <= 1030));
+      if (out) await p.screenshot({ path: out + '/auslastung.png' });
+      const q = await open({ probe: NORMAL }); ok('ohne Messwerte: ehrliche Anzeige', /nicht lesbar/.test(await q.t('#ram')), await q.t('#load'));
+    })(),
+    (async () => {
+      const run = ['airplay', 'com.webos.app.home', 'com.webos.app.hdmi1', 'io.github.page437.luma', 'io.github.page437.neustart', 'netflix', 'test.zaeh', 'boese;reboot'].map((id) => ({ id }));
+      const p = await open({ probe: NORMAL, run, firm: 'test.zaeh' }); await wait(1100); await p.click('#free'); await wait(300);
+      ok('RAM freigeben: ehrliches Ergebnis', /^Beendet: Netflix\n50 MB frei geworden, jetzt sind 138 MB frei/.test(await p.t('#cover')), await p.t('#cover'));
+      const c = JSON.stringify(await p.evaluate(() => tv.run.map((a) => a.id))); ok('nur Hintergrund-Apps beendet', !/netflix/.test(c) && /airplay.*home.*hdmi1.*luma.*neustart/.test(c), c);
+      const sent = await p.evaluate(() => window.sent); ok('Schutzliste und Kennung geprüft', sent.length === 1 && !/reboot|airplay|app\.home|hdmi|page437/.test(sent[0].split('m() {')[0]), sent);
+      const q = await open({ probe: NORMAL, run: [{ id: 'airplay' }] }); await wait(1100); await q.click('#free'); await wait(300); ok('nichts zu beenden', /keine App/.test(await q.t('#cover')), await q.t('#cover'));
+      const x = await open({ probe: NORMAL }); await wait(1100); await x.click('#free'); await wait(300); ok('Liste nicht lesbar: Meldung', /nicht lesen/.test(await x.t('#cover')), await x.t('#cover'));
+      await wait(6200); ok('danach wieder bedienbar (RAM)', await x.$eval('#cover', (e) => e.className === 'off'));
     })(),
     (async () => {
       const app = (id, title) => '\n@@app\n' + JSON.stringify({ id, title, version: '1.2.3' }, null, 1);

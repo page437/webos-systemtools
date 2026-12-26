@@ -1,6 +1,6 @@
 {
   "name": "webos-systemtools",
-  "version": "1.3.2",
+  "version": "1.5.0",
   "description": "LG-Fernseher mit Homebrew Channel einfach neu starten, normal oder abgesichert",
   "license": "MIT",
   "private": true,

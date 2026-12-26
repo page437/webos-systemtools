@@ -1,6 +1,6 @@
 # Systemtools für LG webOS
 
-Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) und Root: Sie zeigt, **wie der Fernseher gestartet ist**, macht auf Knopfdruck einen **Kaltstart** (normal oder abgesichert) und legt fest, **was nach dem Einschalten erscheint**.
+Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) und Root: Sie zeigt, **wie der Fernseher gestartet ist** und **wie stark CPU und RAM ausgelastet sind**, macht auf Knopfdruck einen **Kaltstart** (normal oder abgesichert) und legt fest, **was nach dem Einschalten erscheint**.
 
 *Hieß bis Version 1.2.0 „Neustart“. Die Kennung ist gleich geblieben, ein Update genügt.*
 
@@ -32,6 +32,10 @@ Beides gilt nach einem Kaltstart. Mit „Quick Start+“ geht der Fernseher beim
 - **Normal gestartet:** alles läuft wie gewohnt.
 - **Abgesichert gestartet (Failsafe):** SSH, Update-Sperre und Startprogramme fehlen. Meistens hilft ein normaler Neustart.
 - **Der Fernseher startet noch:** kurz warten. Geht er jetzt aus, startet er beim nächsten Mal abgesichert.
+
+Zwei Balken zeigen die **Auslastung von CPU und RAM**, alle fünf Sekunden neu gemessen. Ab 90 % werden sie orange. Beim RAM zählt nur, was Apps wirklich belegen, der Zwischenspeicher des Systems gilt als frei.
+
+**RAM freigeben** beendet die Apps, die der Fernseher im Hintergrund im Speicher hält, und zeigt danach, wie viel das gebracht hat. Startbildschirm, Eingänge und AirPlay bleiben an. Manche Apps lädt der Fernseher später von selbst wieder vor.
 
 Dazu kommen Laufzeit, IP-Adresse, SSH, Update-Sperre und die Zahl der Startprogramme (`/var/lib/webosbrew/init.d`).
 

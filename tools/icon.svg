@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">
+<rect width="130" height="130" fill="#10151d"/>
+<g transform="rotate(45 65 65)">
+ <!-- Schraubendreher -->
+ <g transform="rotate(-90 65 65)" fill="#e8eef5">
+  <rect x="55" y="17" width="20" height="40" rx="7"/>
+  <rect x="61.500" y="54" width="7" height="42"/>
+  <path d="M59 94h12v12l-3 8h-6l-3-8z"/>
+ </g>
+ <!-- Schraubenschluessel mit Rand in Hintergrundfarbe -->
+ <path d="M54 12.500a21 21 0 0 0 1.500 37.500v30a21 21 0 0 0-1.500 37.500V101l11-6 11 6v16.500A21 21 0 0 0 74.500 80V50A21 21 0 0 0 76 12.500V29l-11 6-11-6z" fill="#5cc3ff" stroke="#10151d" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/>
+</g></svg>

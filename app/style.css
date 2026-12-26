@@ -1,8 +1,8 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { width: 1920px; height: 1080px; overflow: hidden; background: #10151d; color: #f2f5f9; font-family: "LG Smart UI", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-h1 { font-size: 56px; margin-bottom: 24px; }
+h1 { font-size: 56px; margin-bottom: 16px; }
 section { width: 1240px; }
-#info { background: #1a222e; border-radius: 26px; padding: 34px 44px; margin-bottom: 26px; }
+#info { background: #1a222e; border-radius: 26px; padding: 30px 44px; margin-bottom: 18px; }
 #state { display: flex; align-items: center; }
 #state i { flex: none; width: 54px; height: 54px; border-radius: 50%; margin-right: 34px; background: #7d8a9c; }
 #state.good i { background: #3ecf6b; }
@@ -13,6 +13,13 @@ section { width: 1240px; }
 #facts { list-style: none; display: flex; flex-wrap: wrap; margin-top: 22px; }
 #facts li { width: 50%; font-size: 27px; color: #b4bfcd; padding: 6px 0; }
 #facts b { color: #f2f5f9; }
+#load { display: flex; margin-top: 14px; font-size: 27px; color: #b4bfcd; }
+#load > div { width: 50%; }
+#cpu p { margin-right: 46px; }
+#load b { color: #f2f5f9; }
+#load p { height: 14px; margin-top: 10px; border-radius: 7px; background: #263041; overflow: hidden; }
+#load i { display: block; height: 14px; border-radius: 7px; background: #5cc8ff; }
+#load .full { background: #ffb020; }
 .opt { display: flex; align-items: center; justify-content: center; min-height: 84px; padding: 0 40px; margin-bottom: 14px; border-radius: 20px; border: 5px solid transparent; background: #263041; font-size: 34px; cursor: pointer; }
 .opt.sel { border-color: #5cc8ff; background: #2f3d53; }
 #failsafe { justify-content: space-between; }
@@ -32,7 +39,7 @@ section { width: 1240px; }
 .group b { color: #f2f5f9; margin-left: 24px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cover { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: #10151d; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; font-size: 44px; line-height: 1.5; }
 .opt { white-space: nowrap; }
-#menu .opt { min-height: 74px; margin-bottom: 11px; }
+#menu .opt { min-height: 68px; margin-bottom: 8px; }
 #boot, #pick { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: #10151d; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #bootinfo { background: #1a222e; border-radius: 26px; padding: 28px 44px; margin-bottom: 26px; font-size: 30px; line-height: 1.6; color: #b4bfcd; }
 #home, #target { justify-content: space-between; }
