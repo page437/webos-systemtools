@@ -297,7 +297,7 @@
     $(id).addEventListener('click', function () { if (Date.now() - bornAt > 1000) { sel = i; draw(); press(id); } });
   }); });
 
-  $('foot').textContent = 'Version ' + VERSION + ' · created by page437 with claude.ai';
+  $('foot').textContent = 'Version ' + VERSION + ' · created by page437 with assistance from Claude';
   // Counted from the finished page, so a slow start cannot take the opening press for a choice.
   window.addEventListener('load', function () { bornAt = Date.now(); });
   draw(); look().then(draw);
