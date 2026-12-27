@@ -2,8 +2,6 @@
 
 Eine kleine App für LG-Fernseher mit [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) und Root: Sie zeigt, **wie der Fernseher gestartet ist** und **wie stark CPU und RAM ausgelastet sind**, macht auf Knopfdruck einen **Kaltstart** (normal oder abgesichert) und legt fest, **was nach dem Einschalten erscheint**.
 
-**Neue Kennung ab 1.6.0:** `io.github.page437.systemtools` (vorher `io.github.page437.neustart`). Der Fernseher hält sie für eine neue App: Systemtools neu installieren und die alte Fassung löschen. Startbildschirm und Start-App bleiben eingestellt.
-
 *created by page437 with assistance from [Claude](https://claude.ai)*
 
 ## Bedienung
